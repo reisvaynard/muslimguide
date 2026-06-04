@@ -1,0 +1,97 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Helper functions
+    function isSignedIn() { return request.auth != null; }
+    function isOwner(userId) { return isSignedIn() && request.auth.uid == userId; }
+    function isValidId(id) { return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$'); }
+    function incoming() { return request.resource.data; }
+    function existing() { return resource.data; }
+    
+    // Validation Helpers
+    function isValidUser() {
+      let data = incoming();
+      return data.keys().hasAll(['userId', 'email']) 
+        && data.userId is string && data.userId == request.auth.uid
+        && data.email is string 
+        && (data.get('fullName', '') is string)
+        && (data.get('provinsi', '') is string)
+        && (data.get('kabkota', '') is string)
+        && (data.get('lastReadSurah', 0) is number)
+        && (data.get('lastReadVerse', 0) is number)
+        && (data.get('lastReadSurahName', '') is string)
+        && (data.get('weeklyGoalVerses', 0) is number)
+        && (data.get('streakCount', 0) is number)
+        && (data.get('lastSyncTime', '') is string);
+    }
+
+    function isValidTadarusLog() {
+      let data = incoming();
+      return data.keys().hasAll(['userId', 'surahNumber', 'versesReadCount', 'timestamp'])
+        && data.userId is string && data.userId == request.auth.uid
+        && data.surahNumber is number
+        && data.versesReadCount is number
+        && data.timestamp is string
+        && (data.get('surahName', '') is string)
+        && (data.get('startVerse', 0) is number)
+        && (data.get('endVerse', 0) is number);
+    }
+
+    function isValidBookmark() {
+      let data = incoming();
+      return data.keys().hasAll(['userId', 'surahNumber', 'verseNumber', 'timestamp'])
+        && data.userId is string && data.userId == request.auth.uid
+        && data.surahNumber is number
+        && data.verseNumber is number
+        && data.timestamp is string;
+    }
+
+    function isValidWorshipStreak() {
+      let data = incoming();
+      return data.keys().hasAll(['userId', 'date'])
+        && data.userId is string && data.userId == request.auth.uid
+        && data.date is string
+        && (data.get('tadarusCount', 0) is number)
+        && (data.get('completedPrayers', []) is list)
+        && (data.get('sunnahFasting', false) is bool);
+    }
+
+    // Rules
+    match /users/{userId} {
+      allow get: if isOwner(userId);
+      allow list: if isOwner(userId) && resource.data.userId == request.auth.uid;
+      allow create: if isOwner(userId) && isValidId(userId) && isValidUser();
+      allow update: if isOwner(userId) && isValidId(userId) && isValidUser();
+      allow delete: if isOwner(userId) && isValidId(userId);
+    }
+
+    match /tadarus_logs/{logId} {
+      allow get: if isSignedIn() && existing().userId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create: if isSignedIn() && isValidId(logId) && isValidTadarusLog();
+      allow update: if isSignedIn() && isValidId(logId) && existing().userId == request.auth.uid && isValidTadarusLog();
+      allow delete: if isSignedIn() && isValidId(logId) && existing().userId == request.auth.uid;
+    }
+
+    match /bookmarks/{bookmarkId} {
+      allow get: if isSignedIn() && existing().userId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create: if isSignedIn() && isValidId(bookmarkId) && isValidBookmark();
+      allow update: if isSignedIn() && isValidId(bookmarkId) && existing().userId == request.auth.uid && isValidBookmark();
+      allow delete: if isSignedIn() && isValidId(bookmarkId) && existing().userId == request.auth.uid;
+    }
+
+    match /worship_streaks/{streakId} {
+      allow get: if isSignedIn() && existing().userId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create: if isSignedIn() && isValidId(streakId) && isValidWorshipStreak();
+      allow update: if isSignedIn() && isValidId(streakId) && existing().userId == request.auth.uid && isValidWorshipStreak();
+      allow delete: if isSignedIn() && isValidId(streakId) && existing().userId == request.auth.uid;
+    }
+  }
+}

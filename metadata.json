@@ -1,0 +1,8 @@
+{
+  "name": "Muslim Guide",
+  "description": "Interactive Flutter Muslim Guide simulator featuring Quran, prayer times with auto-azan, sunnah fasting calendar, tadarus tracker, worship statistics, and clean architecture code explorer.",
+  "requestFramePermissions": [
+    "geolocation"
+  ],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

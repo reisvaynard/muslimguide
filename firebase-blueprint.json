@@ -1,0 +1,84 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "User profile and settings",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "email": { "type": "string" },
+        "fullName": { "type": "string" },
+        "provinsi": { "type": "string" },
+        "kabkota": { "type": "string" },
+        "lastReadSurah": { "type": "number" },
+        "lastReadVerse": { "type": "number" },
+        "lastReadSurahName": { "type": "string" },
+        "weeklyGoalVerses": { "type": "number" },
+        "streakCount": { "type": "number" },
+        "lastSyncTime": { "type": "string" }
+      },
+      "required": ["userId", "email"]
+    },
+    "TadarusLog": {
+      "title": "TadarusLog",
+      "description": "Log of reading the Quran",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "surahNumber": { "type": "number" },
+        "surahName": { "type": "string" },
+        "startVerse": { "type": "number" },
+        "endVerse": { "type": "number" },
+        "versesReadCount": { "type": "number" },
+        "timestamp": { "type": "string" }
+      },
+      "required": ["userId", "surahNumber", "versesReadCount", "timestamp"]
+    },
+    "Bookmark": {
+      "title": "Bookmark",
+      "description": "Bookmarked verses",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "surahNumber": { "type": "number" },
+        "verseNumber": { "type": "number" },
+        "timestamp": { "type": "string" }
+      },
+      "required": ["userId", "surahNumber", "verseNumber", "timestamp"]
+    },
+    "WorshipStreak": {
+      "title": "WorshipStreak",
+      "description": "Daily worship tracking",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "date": { "type": "string" },
+        "tadarusCount": { "type": "number" },
+        "completedPrayers": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "sunnahFasting": { "type": "boolean" }
+      },
+      "required": ["userId", "date"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/User" },
+      "description": "User profiles"
+    },
+    "/tadarus_logs/{logId}": {
+      "schema": { "$ref": "#/entities/TadarusLog" },
+      "description": "Logs of user recitations"
+    },
+    "/bookmarks/{bookmarkId}": {
+      "schema": { "$ref": "#/entities/Bookmark" },
+      "description": "User bookmarks"
+    },
+    "/worship_streaks/{streakId}": {
+      "schema": { "$ref": "#/entities/WorshipStreak" },
+      "description": "Daily user streaks"
+    }
+  }
+}
